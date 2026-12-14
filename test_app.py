@@ -13,6 +13,19 @@ class HTTPTests(unittest.TestCase):
   handler.headers={'Host':host,'Content-Length':str(len(raw)),'X-Lattice-Token':app.TOKEN if token else 'invalid'}; handler.rfile=io.BytesIO(raw); handler.wfile=io.BytesIO(); result={}
   handler.reply=lambda status,payload,content_type=None: result.update(status=status,payload=payload)
   (handler.do_POST if data is not None else handler.do_GET)(); return result
+ def test_sample_only_in_empty_project(self):
+  self.assertEqual(self.request('/api/sample',{},token=False)['status'],403)
+  self.assertEqual(self.request('/api/sample',{})['status'],200)
+  self.assertEqual(self.request('/api/sample',{})['status'],400)
+  exported=self.request('/api/export')['payload']
+  self.assertEqual(len(exported['versions']),2)
+  row,=exported['queue']
+  self.assertEqual((row['old_passage'],row['candidate'],row['status']),('red','amber','changed'))
+ def test_sample_rolls_back_on_failure(self):
+  from unittest.mock import patch
+  with patch.object(app.lattice,'add_card',side_effect=ValueError('Unavailable')):
+   self.assertEqual(self.request('/api/sample',{})['status'],400)
+  self.assertEqual(self.request('/api/state')['payload']['sources'],[])
  def test_full_api_workflow_and_history(self):
   old='Introduction: abc.\nFirst fact: red.\nSecond fact: blue.\nThird fact: green.\nConclusion: done.'
   self.assertEqual(self.request('/api/import',{'name':'course','text':old})['status'],200)

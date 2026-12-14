@@ -6,6 +6,8 @@ Lattice helps authors track the source passages behind lessons and guides. Impor
 
 Run `python app.py` from this directory, then open `http://127.0.0.1:8765` in a browser on the same computer. Stop the server with Ctrl+C. The server binds to loopback on a trusted computer. Local use is single-user. The default database is `lattice.sqlite3` in the directory where you run the command. Use `python app.py --db review.sqlite3` to open a separate project.
 
+In an empty project, choose **Load sample course and review a change**. This saves the two bundled course versions and one card in the current database. Compare `red` with `amber`, then continue at step 4. For your own material, start with step 1 in a separate project.
+
 1. Enter a source name and paste text or choose a UTF-8 text file. Select **Save source version**.
 2. Select that source and add a card. Copy a passage that occurs exactly once, using **View latest source** to inspect the text.
 3. Save a revised source under the same name. Compare **Original passage** and **Latest candidate** in the review queue. You can try this with `examples/course-v1.txt` and `examples/course-v2.txt` using `red` as the anchor.
@@ -23,6 +25,8 @@ python lattice.py --db demo.sqlite3 import course examples/course-v1.txt
 python lattice.py --db demo.sqlite3 card course "First lesson" "The example says red." red
 python lattice.py --db demo.sqlite3 import course examples/course-v2.txt
 python lattice.py --db demo.sqlite3 queue
+# Expect "status": "changed", "old_passage": "red" and "candidate": "amber".
+# Check the candidate against the revised source before recording your review.
 python lattice.py --db demo.sqlite3 review 1 "Checked against the revised source; lesson needs editing."
 python lattice.py --db demo.sqlite3 export evidence.json
 python -m unittest -v

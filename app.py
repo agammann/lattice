@@ -39,7 +39,20 @@ def make_handler(db_path):
     if n<1 or n>2_000_000: raise ValueError('Request is empty or too large (2 MB limit)')
     data=json.loads(self.rfile.read(n)); db=lattice.connect(db_path)
     try:
-     if self.path=='/api/import':
+     if self.path=='/api/sample':
+      examples=Path(__file__).with_name('examples')
+      try:
+       first,second=[lattice.read_source(examples / name) for name in ('course-v1.txt','course-v2.txt')]
+      except OSError as exc:
+       raise ValueError('Could not read the bundled course files.') from exc
+      with db:
+       db.execute('BEGIN IMMEDIATE')
+       if db.execute('SELECT 1 FROM sources LIMIT 1').fetchone():
+        raise ValueError('Load the sample in an empty project.')
+       lattice.add_source(db,'course',first,commit=False)
+       lattice.add_card(db,'course','First lesson','The example says red.','red',commit=False)
+       lattice.add_source(db,'course',second,commit=False)
+     elif self.path=='/api/import':
       name=data['name'].strip(); text=data['text']
       if not name or not text.strip(): raise ValueError('Source name and text are required')
       lattice.add_source(db,name,text)

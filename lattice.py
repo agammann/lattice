@@ -1,5 +1,6 @@
 import argparse, html.parser, json, sqlite3
 from pathlib import Path
+from contextlib import nullcontext
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS sources(id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL);
@@ -34,10 +35,10 @@ def connect(path):
     db=sqlite3.connect(path); db.row_factory=sqlite3.Row
     db.execute('PRAGMA foreign_keys=ON'); db.executescript(SCHEMA); return db
 
-def add_source(db,name,text):
+def add_source(db,name,text,*,commit=True):
     db.execute('INSERT OR IGNORE INTO sources(name) VALUES (?)',(name,))
     sid=db.execute('SELECT id FROM sources WHERE name=?',(name,)).fetchone()['id']
-    with db: return db.execute('INSERT INTO versions(source_id,text) VALUES (?,?)',(sid,text)).lastrowid
+    with db if commit else nullcontext(): return db.execute('INSERT INTO versions(source_id,text) VALUES (?,?)',(sid,text)).lastrowid
 
 def unique_offset(text, passage):
     if not passage:
@@ -47,13 +48,13 @@ def unique_offset(text, passage):
         return None
     return start
 
-def add_card(db,source,title,body,quote):
+def add_card(db,source,title,body,quote,*,commit=True):
     v=db.execute('SELECT v.* FROM versions v JOIN sources s ON s.id=v.source_id WHERE s.name=? ORDER BY v.id DESC LIMIT 1',(source,)).fetchone()
     if not v: raise ValueError('unknown source')
     start = unique_offset(v['text'], quote)
     if start is None:
         raise ValueError('passage must occur exactly once in the latest source')
-    with db:
+    with db if commit else nullcontext():
         card=db.execute('INSERT INTO cards(title,body) VALUES (?,?)',(title,body)).lastrowid
         return db.execute('INSERT INTO edges(card_id,version_id,start,end,quote) VALUES (?,?,?,?,?)',(card,v['id'],start,start+len(quote),quote)).lastrowid
 
