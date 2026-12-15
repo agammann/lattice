@@ -88,7 +88,10 @@ $('file').onchange=async e=>{
   sourceSave.disabled=true;
   try{
     if(file.size>1900000)throw Error('File exceeds the 1.9 MB upload limit.');
-    const contents=await file.text();
+    const bytes=await file.arrayBuffer();
+    let contents;
+    try{contents=new TextDecoder('utf-8',{fatal:true}).decode(bytes)}
+    catch{throw Error('This file is not valid UTF-8. Save it as UTF-8 and try again.')}
     if(selection!==fileSelection)return;
     $('source-text').value=contents;
     sourceSave.disabled=false;
