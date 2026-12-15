@@ -74,8 +74,32 @@ $('sample').onclick = async () => {
   finally { $('sample').disabled = false; }
 };
 $('source-select').onchange=preview;$('filter').onchange=render;
-$('file').onchange=async e=>{let f=e.target.files[0];if(f){if(f.size>1900000){notice('File exceeds the 2 MB limit.',true);return}$('source-text').value=await f.text()}};
-$('import').onsubmit=async e=>{e.preventDefault();try{await post('/api/import',{name:$('source-name').value,text:$('source-text').value});await refresh();notice('Source version saved.');}catch(e){notice(e.message,true)}};
+let fileSelection=0;
+const sourceSave=$('import').querySelector('button');
+$('source-text').oninput=()=>{
+  ++fileSelection;
+  $('file').value='';
+  sourceSave.disabled=false;
+};
+$('file').onchange=async e=>{
+  const file=e.target.files[0];
+  if(!file)return;
+  const selection=++fileSelection;
+  sourceSave.disabled=true;
+  try{
+    if(file.size>1900000)throw Error('File exceeds the 1.9 MB upload limit.');
+    const contents=await file.text();
+    if(selection!==fileSelection)return;
+    $('source-text').value=contents;
+    sourceSave.disabled=false;
+    notice('');
+  }catch(error){
+    if(selection!==fileSelection)return;
+    e.target.value='';
+    notice(error.message+' The previous text is unchanged. Choose another file or edit the text before saving.',true);
+  }
+};
+$('import').onsubmit=async e=>{e.preventDefault();if(sourceSave.disabled)return;try{await post('/api/import',{name:$('source-name').value,text:$('source-text').value});await refresh();notice('Source version saved.');}catch(e){notice(e.message,true)}};
 $('card').onsubmit=async e=>{e.preventDefault();try{await post('/api/card',{source:$('source-select').value,title:$('title').value,body:$('body').value,passage:$('passage').value});$('title').value='';$('body').value='';$('passage').value='';await refresh();notice('Dependency added.')}catch(e){notice(e.message,true)}};
 $('queue').oninput = event => {
   const form = event.target.form;
