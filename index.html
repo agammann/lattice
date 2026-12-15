@@ -74,18 +74,21 @@ $('sample').onclick = async () => {
   finally { $('sample').disabled = false; }
 };
 $('source-select').onchange=preview;$('filter').onchange=render;
-let fileSelection=0;
+let fileSelection=0, sourceFileBlocked=false, sourceSaving=false;
 const sourceSave=$('import').querySelector('button');
+function updateSourceSave(){sourceSave.disabled=sourceFileBlocked||sourceSaving}
 $('source-text').oninput=()=>{
   ++fileSelection;
   $('file').value='';
-  sourceSave.disabled=false;
+  sourceFileBlocked=false;
+  updateSourceSave();
 };
 $('file').onchange=async e=>{
   const file=e.target.files[0];
   if(!file)return;
   const selection=++fileSelection;
-  sourceSave.disabled=true;
+  sourceFileBlocked=true;
+  updateSourceSave();
   try{
     if(file.size>1900000)throw Error('File exceeds the 1.9 MB upload limit.');
     const bytes=await file.arrayBuffer();
@@ -94,7 +97,8 @@ $('file').onchange=async e=>{
     catch{throw Error('This file is not valid UTF-8. Save it as UTF-8 and try again.')}
     if(selection!==fileSelection)return;
     $('source-text').value=contents;
-    sourceSave.disabled=false;
+    sourceFileBlocked=false;
+    updateSourceSave();
     notice('');
   }catch(error){
     if(selection!==fileSelection)return;
@@ -102,8 +106,36 @@ $('file').onchange=async e=>{
     notice(error.message+' The previous text is unchanged. Choose another file or edit the text before saving.',true);
   }
 };
-$('import').onsubmit=async e=>{e.preventDefault();if(sourceSave.disabled)return;try{await post('/api/import',{name:$('source-name').value,text:$('source-text').value});await refresh();notice('Source version saved.');}catch(e){notice(e.message,true)}};
-$('card').onsubmit=async e=>{e.preventDefault();try{await post('/api/card',{source:$('source-select').value,title:$('title').value,body:$('body').value,passage:$('passage').value});$('title').value='';$('body').value='';$('passage').value='';await refresh();notice('Dependency added.')}catch(e){notice(e.message,true)}};
+$('import').onsubmit=async e=>{
+  e.preventDefault();
+  if(sourceFileBlocked||sourceSaving)return;
+  sourceSaving=true;
+  updateSourceSave();
+  try{
+    await post('/api/import',{name:$('source-name').value,text:$('source-text').value});
+    await refresh();
+    notice('Source version saved.');
+  }catch(error){notice(error.message,true)}
+  finally{sourceSaving=false;updateSourceSave()}
+};
+let cardSaving=false;
+const cardSave=$('card').querySelector('button');
+$('card').onsubmit=async e=>{
+  e.preventDefault();
+  if(cardSaving)return;
+  const data={source:$('source-select').value,title:$('title').value,body:$('body').value,passage:$('passage').value};
+  cardSaving=true;
+  cardSave.disabled=true;
+  try{
+    await post('/api/card',data);
+    if($('source-select').value===data.source&&['title','body','passage'].every(key=>$(key).value===data[key])){
+      for(const key of ['title','body','passage'])$(key).value='';
+    }
+    await refresh();
+    notice('Dependency added.');
+  }catch(error){notice(error.message,true)}
+  finally{cardSaving=false;cardSave.disabled=false}
+};
 $('queue').oninput = event => {
   const form = event.target.form;
   if (!form) return;
