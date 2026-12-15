@@ -88,6 +88,11 @@ def queue(db):
         result.append(dict(edge=r['id'],title=r['title'],body=r['body'],source=r['source'],baseline_version=r['version_id'],latest_version=r['latest_id'],status=state,old_passage=r['quote'],candidate=candidate,review=dict(review) if review else None))
     return result
 
+def passage_preview(text):
+    if text is None:
+        return "unresolvable"
+    return json.dumps(text[:32]) + ("..." if len(text) > 32 else "")
+
 def main(argv=None):
     p=argparse.ArgumentParser(description='Track source passages used by authored cards.')
     p.add_argument('--db',default='lattice.sqlite3'); sub=p.add_subparsers(dest='cmd',required=True)
@@ -106,7 +111,10 @@ def main(argv=None):
             changed = sum(r['status'] == 'changed' for r in pending)
             hint = f"Queue: {len(pending)} of {len(rows)} awaiting review"
             if pending:
-                hint += f" ({changed} changed, {len(pending) - changed} unresolvable). Start with edge {pending[0]['edge']}"
+                first = pending[0]
+                hint += f" ({changed} changed, {len(pending) - changed} unresolvable)."
+                hint += f" Start with edge {first['edge']} (unreviewed)"
+                hint += f" {passage_preview(first['old_passage'])} -> {passage_preview(first['candidate'])}"
             print(hint + '.', file=sys.stderr)
             print(json.dumps(rows,indent=2,ensure_ascii=False))
         elif args.cmd=='review':

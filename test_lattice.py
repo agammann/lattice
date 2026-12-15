@@ -52,7 +52,7 @@ class LatticeTests(unittest.TestCase):
    def check_queue(hint):
     result = subprocess.run([sys.executable, lattice.__file__, '--db', path, 'queue'],
                             capture_output=True, text=True, timeout=10, check=True)
-    self.assertEqual(json.loads(result.stdout), lattice.queue(db))
+    self.assertEqual(result.stdout, json.dumps(lattice.queue(db), indent=2, ensure_ascii=False) + '\n')
     self.assertEqual(result.stderr, hint + '\n')
    try:
     check_queue('Queue: 0 of 0 awaiting review.')
@@ -60,10 +60,10 @@ class LatticeTests(unittest.TestCase):
     for quote in ('Introduction', 'red', 'blue'):
      lattice.add_card(db, 'course', quote, 'Lesson', quote)
     latest = lattice.add_source(db, 'course', self.old.replace('red', 'amber') + ' blue')
-    check_queue('Queue: 2 of 3 awaiting review (1 changed, 1 unresolvable). Start with edge 2.')
+    check_queue('Queue: 2 of 3 awaiting review (1 changed, 1 unresolvable). Start with edge 2 (unreviewed) "red" -> "amber".')
     with db:
      db.execute("INSERT INTO reviews(edge_id,version_id,status,note) VALUES (2,?,'changed','checked')", (latest,))
-    check_queue('Queue: 1 of 3 awaiting review (0 changed, 1 unresolvable). Start with edge 3.')
+    check_queue('Queue: 1 of 3 awaiting review (0 changed, 1 unresolvable). Start with edge 3 (unreviewed) "blue" -> unresolvable.')
    finally:
     db.close()
 
