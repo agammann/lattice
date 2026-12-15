@@ -32,6 +32,8 @@ python lattice.py --db demo.sqlite3 export evidence.json
 python -m unittest -v
 ```
 
+In `evidence.json`, `reviews` contains your note for version 2, while the card in `cards` still says `The example says red.` If you change `red` to `amber` with **Save card edits** in the browser and export again, `cards` shows the new text and `card_revisions` keeps the old text.
+
 The `queue` command prints one line to stderr with the number awaiting review and the first edge to inspect. Only changed or unresolvable passages without a review for the latest version count as pending. Redirect stdout to save the full JSON array, including unchanged and reviewed passages.
 
 Use `python lattice.py --help` and subcommand `--help` for options. A source name identifies successive versions. Anchor text must occur exactly once in the latest version at creation, counting overlaps. Each card has one anchor. Create separate cards for multiple dependencies. Review notes acknowledge a specific source version and preserve the original anchor and card text. CLI export requires an unused path and protects existing files, including the database. The JSON includes complete source texts, cards, edges, versions and review history.
