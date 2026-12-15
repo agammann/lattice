@@ -1,4 +1,4 @@
-import argparse, html.parser, json, sqlite3
+import argparse, html.parser, json, sqlite3, sys
 from pathlib import Path
 from contextlib import nullcontext
 
@@ -100,7 +100,15 @@ def main(argv=None):
     try:
         if args.cmd=='import': print('version',add_source(db,args.source,read_source(args.file)))
         elif args.cmd=='card': print('edge',add_card(db,args.source,args.title,args.body,args.passage))
-        elif args.cmd=='queue': print(json.dumps(queue(db),indent=2,ensure_ascii=False))
+        elif args.cmd=='queue':
+            rows = queue(db)
+            pending = [r for r in rows if r['status'] != 'unchanged' and r['review'] is None]
+            changed = sum(r['status'] == 'changed' for r in pending)
+            hint = f"Queue: {len(pending)} of {len(rows)} awaiting review"
+            if pending:
+                hint += f" ({changed} changed, {len(pending) - changed} unresolvable). Start with edge {pending[0]['edge']}"
+            print(hint + '.', file=sys.stderr)
+            print(json.dumps(rows,indent=2,ensure_ascii=False))
         elif args.cmd=='review':
             if not args.note.strip(): raise ValueError('review note cannot be empty')
             row=next((r for r in queue(db) if r['edge']==args.edge),None)

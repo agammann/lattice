@@ -1,4 +1,4 @@
-import json, tempfile, unittest
+import json, subprocess, sys, tempfile, unittest
 from pathlib import Path
 import lattice
 
@@ -45,6 +45,28 @@ class LatticeTests(unittest.TestCase):
   lattice.add_source(self.db,'course',self.old.replace('red','orange'))
   self.assertIsNone(lattice.queue(self.db)[0]['review'])
   self.assertEqual(self.db.execute('SELECT count(*) FROM reviews').fetchone()[0],1)
+ def test_queue_cli_keeps_json_and_counts_only_pending_changes(self):
+  with tempfile.TemporaryDirectory() as folder:
+   path = Path(folder) / 'queue.sqlite3'
+   db = lattice.connect(path)
+   def check_queue(hint):
+    result = subprocess.run([sys.executable, lattice.__file__, '--db', path, 'queue'],
+                            capture_output=True, text=True, timeout=10, check=True)
+    self.assertEqual(json.loads(result.stdout), lattice.queue(db))
+    self.assertEqual(result.stderr, hint + '\n')
+   try:
+    check_queue('Queue: 0 of 0 awaiting review.')
+    lattice.add_source(db, 'course', self.old)
+    for quote in ('Introduction', 'red', 'blue'):
+     lattice.add_card(db, 'course', quote, 'Lesson', quote)
+    latest = lattice.add_source(db, 'course', self.old.replace('red', 'amber') + ' blue')
+    check_queue('Queue: 2 of 3 awaiting review (1 changed, 1 unresolvable). Start with edge 2.')
+    with db:
+     db.execute("INSERT INTO reviews(edge_id,version_id,status,note) VALUES (2,?,'changed','checked')", (latest,))
+    check_queue('Queue: 1 of 3 awaiting review (0 changed, 1 unresolvable). Start with edge 3.')
+   finally:
+    db.close()
+
  def test_html_and_pdf(self):
   with tempfile.TemporaryDirectory() as d:
    p=Path(d)/'a.html'; p.write_text('<p>Hello</p><script>secret</script>',encoding='utf8')
