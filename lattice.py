@@ -1,4 +1,4 @@
-import argparse, html.parser, json, sqlite3, sys
+import argparse, html.parser, json, re, sqlite3, sys
 from pathlib import Path
 from contextlib import nullcontext
 
@@ -58,14 +58,32 @@ def add_card(db,source,title,body,quote,*,commit=True):
         card=db.execute('INSERT INTO cards(title,body) VALUES (?,?)',(title,body)).lastrowid
         return db.execute('INSERT INTO edges(card_id,version_id,start,end,quote) VALUES (?,?,?,?,?)',(card,v['id'],start,start+len(quote),quote)).lastrowid
 
+def displaced_context(old, new, boundary, latest, side):
+    # Grow outwards by words to avoid matching a stray letter elsewhere.
+    left = side == 'left'
+    nearby = old[max(0, boundary - 32):boundary][::-1] if left else old[boundary:boundary + 32]
+    fragment = re.split(r'[.!?\r\n]', nearby, maxsplit=1)[0]
+    for word in re.finditer(r'\w+', fragment):
+        probe = fragment[:word.end()]
+        if left:
+            probe = probe[::-1]
+        if unique_offset(old, probe) is None:
+            continue
+        offset = unique_offset(new, probe)
+        if offset is not None:
+            return offset != (latest - len(probe) if left else latest)
+    return False
+
 def classify(old,new,start,end):
     quote = old[start:end]
     if old == new:
         return 'unchanged', quote
     if quote in new:
-        if unique_offset(new, quote) is not None:
-            return 'unchanged', quote
-        return 'unresolvable', None
+        offset = unique_offset(new, quote)
+        if (offset is None or displaced_context(old, new, start, offset, 'left')
+                or displaced_context(old, new, end, offset + len(quote), 'right')):
+            return 'unresolvable', None
+        return 'unchanged', quote
 
     # Use the nearest unique matching text on each side of the original passage.
     left = (old[start-size:start] for size in range(1, min(start, 32) + 1))

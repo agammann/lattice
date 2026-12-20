@@ -40,7 +40,9 @@ Use `python lattice.py --help` and subcommand `--help` for options. A source nam
 
 ## Interpretation and limitations
 
-`unchanged` means the exact quote occurs once in the latest source or the entire source is unchanged. Check surrounding context manually. `changed` is a tentative candidate between unique nearby text fragments. Unrelated text can form the same boundaries, so inspect the candidate. `unresolvable` means Lattice could not relocate the passage conservatively. Review a deleted, repeated, or relocated passage against the full source before updating a lesson.
+`unchanged` means the source is identical or the quote still occurs exactly once with no detected context conflict. Lattice checks up to 32 characters on each side, stopping at a line break or `.`, `!` or `?`. If a nearby word or phrase adjoining the quote is unique in both versions but now points elsewhere, the passage is `unresolvable`. For example, changing “Stop: red. Go: green.” to “Stop: amber. Go: red.” sends `red` for review. Moving the intact sentence can leave it unchanged. Rewritten or repeated context can escape detection, so check meaning manually.
+
+`changed` is a tentative candidate between unique nearby text fragments. Unrelated text can form the same boundaries, so inspect the candidate. `unresolvable` means Lattice could not relocate the passage conservatively. Review a deleted, repeated, or relocated passage against the full source before updating a lesson.
 
 Keep separate database files and backups for separate projects. The workflow excludes concurrent edits, migration between schema versions, re-anchoring and JSON import. Basic HTML extraction may omit visual meaning. Extract text separately from PDFs and scans. Source refresh is manual.
 

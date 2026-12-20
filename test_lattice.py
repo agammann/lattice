@@ -18,6 +18,20 @@ class LatticeTests(unittest.TestCase):
   lattice.add_source(self.db,'duplicate','x x')
   for quote in ('x','missing',''):
    with self.assertRaises(ValueError): lattice.add_card(self.db,'duplicate','T','B',quote)
+ def test_unique_quote_in_a_different_context_needs_review(self):
+  lattice.add_source(self.db, 'signals', 'Stop: red. Go: green.')
+  lattice.add_card(self.db, 'signals', 'Stop', 'Lesson', 'red')
+  lattice.add_source(self.db, 'signals', 'Stop: amber. Go: red.')
+  row, = lattice.queue(self.db)
+  self.assertEqual((row['status'], row['candidate'], row['review']), ('unresolvable', None, None))
+  self.assertEqual(lattice.classify('red means stop. green means go.',
+                                    'amber means stop. red means go.', 0, 3), ('unresolvable', None))
+
+ def test_unique_quote_keeps_context_despite_unrelated_edits(self):
+  old = 'Stop: red. Go: green.'
+  for new in ('Intro. Stop: red. Go: blue.', 'Go: green. Stop: red.'):
+   self.assertEqual(lattice.classify(old, new, 6, 9), ('unchanged', 'red'))
+
  def test_duplicate_new_passage_is_unresolvable(self):
   self.add('red'); lattice.add_source(self.db,'course',self.old+' red')
   self.assertEqual(lattice.queue(self.db)[0]['status'],'unresolvable')
