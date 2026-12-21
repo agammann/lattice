@@ -4,6 +4,8 @@ Lattice helps authors track the source passages behind lessons and guides. Impor
 
 A lesson quotes `red` from the [first edition](examples/course-v1.txt). The [next edition](examples/course-v2.txt) says `amber`. Lattice flags the passage as **changed** and shows `amber` for review. The lesson still says `red` until you edit it.
 
+**[Review the red-to-amber change](https://project-demos.alx21.chatgpt.site/lattice/)** · [Demo source](https://github.com/agammann/lattice/blob/main/docs/try-it.html)
+
 ## Local review screen
 
 Run `python app.py` from this directory, then open `http://127.0.0.1:8765` in a browser on the same computer. Stop the server with Ctrl+C. The server binds to loopback on a trusted computer. Local use is single-user. The default database is `lattice.sqlite3` in the directory where you run the command. Use `python app.py --db review.sqlite3` to open a separate project.
@@ -55,7 +57,5 @@ For web change monitoring, see [changedetection.io](https://github.com/dgtlmoon/
 ## License
 
 MIT. Original implementation uses the Python standard library.
-
-**[Review the red-to-amber change](https://project-demos.alx21.chatgpt.site/lattice/)** · [Demo source](https://github.com/agammann/lattice/blob/main/docs/try-it.html)
 
 
