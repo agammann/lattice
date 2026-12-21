@@ -96,15 +96,24 @@ def classify(old,new,start,end):
 
 def queue(db):
     rows=db.execute('''SELECT e.*,c.title,c.body,v.text old,s.name source,
-      (SELECT id FROM versions WHERE source_id=s.id ORDER BY id DESC LIMIT 1) latest_id,
-      (SELECT text FROM versions WHERE source_id=s.id ORDER BY id DESC LIMIT 1) latest
-      FROM edges e JOIN cards c ON c.id=e.card_id JOIN versions v ON v.id=e.version_id JOIN sources s ON s.id=v.source_id ORDER BY e.id''').fetchall()
+      latest.id latest_id,latest.text latest
+      FROM edges e JOIN cards c ON c.id=e.card_id
+      JOIN versions v ON v.id=e.version_id JOIN sources s ON s.id=v.source_id
+      JOIN versions latest ON latest.id=(SELECT max(id) FROM versions WHERE source_id=s.id)
+      ORDER BY e.id''')
     result=[]
     for r in rows:
         state,candidate=classify(r['old'],r['latest'],r['start'],r['end'])
         review=db.execute('SELECT status,note,created FROM reviews WHERE edge_id=? AND version_id=? ORDER BY id DESC LIMIT 1',(r['id'],r['latest_id'])).fetchone()
         result.append(dict(edge=r['id'],title=r['title'],body=r['body'],source=r['source'],baseline_version=r['version_id'],latest_version=r['latest_id'],status=state,old_passage=r['quote'],candidate=candidate,review=dict(review) if review else None))
     return result
+
+def export_evidence(db):
+    data = {'format': 'lattice-evidence', 'version': 1}
+    for table in ('sources', 'versions', 'cards', 'edges', 'reviews', 'card_revisions'):
+        data[table] = [dict(row) for row in db.execute(f'SELECT * FROM {table}')]
+    data['queue'] = queue(db)
+    return data
 
 def passage_preview(text):
     if text is None:
@@ -142,7 +151,7 @@ def main(argv=None):
             with db: db.execute('INSERT INTO reviews(edge_id,version_id,status,note) VALUES (?,?,?,?)',(args.edge,row['latest_version'],row['status'],args.note))
             print('review recorded; baseline evidence retained')
         else:
-            data={'format':'lattice-evidence','version':1,'sources':[dict(r) for r in db.execute('SELECT * FROM sources')], 'versions':[dict(r) for r in db.execute('SELECT * FROM versions')], 'cards':[dict(r) for r in db.execute('SELECT * FROM cards')], 'edges':[dict(r) for r in db.execute('SELECT * FROM edges')], 'reviews':[dict(r) for r in db.execute('SELECT * FROM reviews')], 'card_revisions':[dict(r) for r in db.execute('SELECT * FROM card_revisions')], 'queue':queue(db)}
+            data=export_evidence(db)
             with Path(args.file).open('x',encoding='utf-8') as output:
                 json.dump(data,output,indent=2,ensure_ascii=False); output.write('\n')
             print('exported',args.file)

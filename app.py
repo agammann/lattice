@@ -27,7 +27,7 @@ def make_handler(db_path):
     return
    if self.path=='/api/export':
     db=lattice.connect(db_path)
-    try: self.reply(200,{'format':'lattice-evidence','version':1,**{t:[dict(r) for r in db.execute('SELECT * FROM '+t)] for t in ('sources','versions','cards','edges','reviews','card_revisions')},'queue':lattice.queue(db)})
+    try: self.reply(200,lattice.export_evidence(db))
     finally: db.close()
     return
    self.reply(404,{'error':'Not found'})
@@ -57,8 +57,9 @@ def make_handler(db_path):
       if not name or not text.strip(): raise ValueError('Source name and text are required')
       lattice.add_source(db,name,text)
      elif self.path=='/api/card':
-      if not data['title'].strip() or not data['body'].strip(): raise ValueError('Title and card text are required')
-      lattice.add_card(db,data['source'],data['title'].strip(),data['body'].strip(),data['passage'])
+      title=data['title'].strip(); body=data['body'].strip()
+      if not title or not body: raise ValueError('Title and card text are required')
+      lattice.add_card(db,data['source'],title,body,data['passage'])
      elif self.path=='/api/edit':
       title=data['title'].strip(); body=data['body'].strip(); edge=int(data['edge'])
       if not title or not body: raise ValueError('Title and card text are required')
@@ -77,7 +78,7 @@ def make_handler(db_path):
      else: self.reply(404,{'error':'Not found'}); return
      self.reply(200,{'ok':True})
     finally: db.close()
-   except (ValueError,KeyError,TypeError,json.JSONDecodeError,sqlite3.Error) as exc: self.reply(400,{'error':str(exc)})
+   except (ValueError,KeyError,TypeError,sqlite3.Error) as exc: self.reply(400,{'error':str(exc)})
   def log_message(self,*args): pass
  return Handler
 

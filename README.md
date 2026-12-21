@@ -36,7 +36,7 @@ python lattice.py --db demo.sqlite3 export evidence.json
 python -m unittest -v
 ```
 
-In `evidence.json`, `reviews` contains your note for version 2, while the card in `cards` still says `The example says red.` If you change `red` to `amber` with **Save card edits** in the browser and export again, `cards` shows the new text and `card_revisions` keeps the old text.
+In `evidence.json`, `reviews` contains your note for version 2, while the card in `cards` still says `The example says red.` To edit that same card, run `python app.py --db demo.sqlite3` and open `http://127.0.0.1:8765`. Change `red` to `amber` with **Save card edits**, then choose **Export evidence**. In the new export, `cards` shows the updated text and `card_revisions` keeps the old text.
 
 The `queue` command prints one line to stderr with the number awaiting review and the first edge to inspect. Only changed or unresolvable passages without a review for the latest version count as pending. Redirect stdout to save the full JSON array, including unchanged and reviewed passages.
 
