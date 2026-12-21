@@ -68,6 +68,8 @@ def connect(path):
 
 
 def add_source(db, name, text, *, commit=True):
+    if not name.strip():
+        raise ValueError("Source name is required")
     db.execute("INSERT OR IGNORE INTO sources(name) VALUES (?)", (name,))
     sid = db.execute("SELECT id FROM sources WHERE name=?", (name,)).fetchone()["id"]
     with db if commit else nullcontext():

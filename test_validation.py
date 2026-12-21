@@ -52,6 +52,14 @@ class ValidationTests(unittest.TestCase):
         self.cli("queue", error="database")
         self.assertEqual(self.path.read_bytes(), before)
 
+    def test_blank_source_name_does_not_create_a_version(self):
+        example = Path(lattice.__file__).parent / "examples" / "course-v1.txt"
+        for name in ("", " \t"):
+            self.cli("import", name, example, error="source name")
+        db = lattice.connect(self.path)
+        self.addCleanup(db.close)
+        self.assertEqual(lattice.export_evidence(db)["sources"], [])
+
     def test_blank_card_fields_leave_saved_project_intact(self):
         self.path.touch()
         example = Path(lattice.__file__).parent / "examples" / "course-v1.txt"
