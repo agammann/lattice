@@ -2,6 +2,8 @@
 
 Lattice helps authors track the source passages behind lessons and guides. Import a source, anchor a card to a unique passage, and compare the evidence when you import a revision. Lattice stores source versions, cards, and review history in a local SQLite file. It needs Python 3.10 or newer and uses only the standard library.
 
+A lesson quotes `red` from the [first edition](examples/course-v1.txt). The [next edition](examples/course-v2.txt) says `amber`. Lattice flags the passage as **changed** and shows `amber` for review. The lesson still says `red` until you edit it.
+
 ## Local review screen
 
 Run `python app.py` from this directory, then open `http://127.0.0.1:8765` in a browser on the same computer. Stop the server with Ctrl+C. The server binds to loopback on a trusted computer. Local use is single-user. The default database is `lattice.sqlite3` in the directory where you run the command. Use `python app.py --db review.sqlite3` to open a separate project.
