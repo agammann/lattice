@@ -51,9 +51,19 @@ def read_source(path):
 
 def connect(path):
     db = sqlite3.connect(path)
-    db.row_factory = sqlite3.Row
-    db.execute("PRAGMA foreign_keys=ON")
-    db.executescript(SCHEMA)
+    try:
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA foreign_keys=ON")
+        # SQLite can mistake a one-byte file for an empty project.
+        # A nonempty SQLite file must at least contain its 100-byte header.
+        filename = db.execute("PRAGMA database_list").fetchone()["file"]
+        if filename and 0 < Path(filename).stat().st_size < 100:
+            raise sqlite3.DatabaseError("file is not a database")
+        with db:
+            db.executescript("BEGIN;\n" + SCHEMA)
+    except (sqlite3.Error, OSError) as exc:
+        db.close()
+        raise sqlite3.DatabaseError(f"Cannot open database: {exc}. Check the --db path.") from exc
     return db
 
 
@@ -75,7 +85,13 @@ def unique_offset(text, passage):
     return start
 
 
+def validate_card(title, body):
+    if not all(isinstance(value, str) and value.strip() for value in (title, body)):
+        raise ValueError("Title and card text are required")
+
+
 def add_card(db, source, title, body, quote, *, commit=True):
+    validate_card(title, body)
     v = db.execute(
         "SELECT v.* FROM versions v JOIN sources s ON s.id=v.source_id WHERE s.name=? ORDER BY v.id DESC LIMIT 1",
         (source,),
@@ -207,8 +223,9 @@ def main(argv=None):
     a = sub.add_parser("export")
     a.add_argument("file")
     args = p.parse_args(argv)
-    db = connect(args.db)
+    db = None
     try:
+        db = connect(args.db)
         if args.cmd == "import":
             print("version", add_source(db, args.source, read_source(args.file)))
         elif args.cmd == "card":
@@ -246,7 +263,8 @@ def main(argv=None):
     except (ValueError, OSError, sqlite3.Error) as e:
         p.exit(2, f"error: {e}\n")
     finally:
-        db.close()
+        if db is not None:
+            db.close()
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 """Local-only Lattice review UI; launch with `python app.py`."""
 
 import argparse, json, secrets, sqlite3
+from contextlib import closing
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
@@ -8,6 +9,14 @@ import lattice
 
 TOKEN = secrets.token_urlsafe(32)
 HTML = Path(__file__).with_name("index.html").read_text(encoding="utf-8")
+
+
+def card_fields(data):
+    if not isinstance(data, dict):
+        raise ValueError("Expected a card object")
+    title, body = data.get("title"), data.get("body")
+    lattice.validate_card(title, body)
+    return title.strip(), body.strip()
 
 
 def make_handler(db_path):
@@ -40,9 +49,14 @@ def make_handler(db_path):
                     "text/html; charset=utf-8",
                 )
                 return
-            if self.path == "/api/state":
-                db = lattice.connect(db_path)
-                try:
+            if self.path not in ("/api/state", "/api/export"):
+                self.reply(404, {"error": "Not found"})
+                return
+            try:
+                with closing(lattice.connect(db_path)) as db:
+                    if self.path == "/api/export":
+                        self.reply(200, lattice.export_evidence(db))
+                        return
                     state = {
                         "queue": lattice.queue(db),
                         "sources": [
@@ -53,17 +67,8 @@ def make_handler(db_path):
                         ],
                     }
                     self.reply(200, state)
-                finally:
-                    db.close()
-                return
-            if self.path == "/api/export":
-                db = lattice.connect(db_path)
-                try:
-                    self.reply(200, lattice.export_evidence(db))
-                finally:
-                    db.close()
-                return
-            self.reply(404, {"error": "Not found"})
+            except sqlite3.Error as exc:
+                self.reply(500, {"error": str(exc)})
 
         def do_POST(self):
             if not self.valid_host():
@@ -109,17 +114,11 @@ def make_handler(db_path):
                             raise ValueError("Source name and text are required")
                         lattice.add_source(db, name, text)
                     elif self.path == "/api/card":
-                        title = data["title"].strip()
-                        body = data["body"].strip()
-                        if not title or not body:
-                            raise ValueError("Title and card text are required")
+                        title, body = card_fields(data)
                         lattice.add_card(db, data["source"], title, body, data["passage"])
                     elif self.path == "/api/edit":
-                        title = data["title"].strip()
-                        body = data["body"].strip()
+                        title, body = card_fields(data)
                         edge = int(data["edge"])
-                        if not title or not body:
-                            raise ValueError("Title and card text are required")
                         row = db.execute(
                             "SELECT c.* FROM cards c JOIN edges e ON e.card_id=c.id WHERE e.id=?",
                             (edge,),

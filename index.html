@@ -11,8 +11,28 @@ const editDrafts = new Map();
 const reviewDrafts = new Map();
 const pendingSaves = new Set();
 function notice(msg,error=false){let el=$('notice');el.hidden=!msg;el.className='notice';el.textContent=msg; if(!error)el.style.cssText='background:#e1f2e6;color:#205b3b';else el.style.cssText=''}
-async function post(path,data){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Lattice-Token':token},body:JSON.stringify(data)});let j=await r.json();if(!r.ok)throw Error(j.error);return j}
-async function refresh(){let r=await fetch('/api/state');state=await r.json();let old=$('source-select').value;$('source-select').innerHTML=state.sources.map(s=>`<option value="${esc(s.name)}">${esc(s.name)} · v${s.id}</option>`).join('');if(state.sources.some(s=>s.name===old))$('source-select').value=old; preview();render()}
+async function request(path, options) {
+  const response = await fetch(path, options);
+  const data = await response.json();
+  if (!response.ok) throw Error(data.error);
+  return data;
+}
+function post(path, data) {
+  return request(path, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', 'X-Lattice-Token': token},
+    body: JSON.stringify(data)
+  });
+}
+async function refresh() {
+  state = await request('/api/state');
+  const select = $('source-select');
+  const old = select.value;
+  select.innerHTML = state.sources.map(s=>`<option value="${esc(s.name)}">${esc(s.name)} · v${s.id}</option>`).join('');
+  if (state.sources.some(s=>s.name===old)) select.value = old;
+  preview();
+  render();
+}
 function preview(){$('source-preview').textContent=state.sources.find(s=>s.name===$('source-select').value)?.text||'Import a source first.'}
 function render() {
   $('sample').hidden = state.sources.length !== 0;
@@ -176,6 +196,16 @@ $('queue').onsubmit = async event => {
     if (current) current.disabled = false;
   }
 };
-$('export').onclick=async()=>{let r=await fetch('/api/export');let blob=new Blob([JSON.stringify(await r.json(),null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='lattice-evidence.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('export').onclick = async () => {
+  try {
+    const data = await request('/api/export');
+    const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'lattice-evidence.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  } catch (error) { notice(error.message, true); }
+};
 refresh().catch(e=>notice(e.message,true));
 </script></body></html>
