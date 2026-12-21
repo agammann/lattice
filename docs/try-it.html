@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<!-- MIT License
+
+Copyright (c) 2026 Lattice contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Lattice · Passage review</title>
+<style>
+* {box-sizing:border-box}
+:root {--pine:#163f34;--ink:#1b312a;--muted:#51685d;--line:#c4cdc1}
+body {margin:0;background:#f3f4ec;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header {color:#fff;background:var(--pine)}
+main,nav,footer {width:min(92%,1030px);margin:auto}
+nav,.row,.brand,.actions,.options,footer {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+nav {height:76px;gap:24px}
+.brand {font:bold 29px Georgia,serif;letter-spacing:-1px;margin-right:auto}
+a,label,button,select,.tag {font:600 14px/1.4 system-ui,sans-serif}
+a {color:var(--pine);text-underline-offset:4px}
+nav a,nav button {color:#fff}
+nav button {border-color:#8ba79b;background:transparent}
+a:hover {text-decoration-thickness:2px}
+button,select {padding:10px 16px;background:#fffef9;color:var(--pine);border:1px solid #9baea1;border-radius:6px;cursor:pointer}
+button:hover:enabled {background:#dceada;color:var(--ink)}
+button:disabled {opacity:.55;cursor:default}
+#apply {background:#1e6048;border-color:#1e6048;color:white}
+#apply:hover:enabled {background:var(--pine)}
+:focus-visible {outline:3px solid #c27e15;outline-offset:3px}
+.row {justify-content:space-between}
+.intro {margin:34px 0 24px}
+h1,h2,p {margin:0}
+h1 {font:normal clamp(36px,4vw,50px)/1.16 Georgia,serif;letter-spacing:-1.8px;margin-bottom:5px}
+p,footer {color:var(--muted)}
+.book,.review {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.book {border:1px solid #bdb8a4;border-radius:10px;background:#fffef9;box-shadow:0 3px #fffef9,0 4px #c8c5b5,0 7px #fcfaf2,0 8px #bbb8a8,0 14px 22px #2f3a2414}
+.page {padding:24px 8% 22px;position:relative;background:linear-gradient(to left,#b8b59f45,transparent 6%)}
+.page+.page {background:linear-gradient(to right,#b8b59f60,transparent 7%);border-left:1px solid #bbb9aa}
+.page label {display:block;font:normal 23px Georgia,serif;letter-spacing:-.4px;border-bottom:1px solid #deddd0;padding-bottom:12px}
+.page label span {color:#647466;font:italic 16px Georgia,serif;margin-left:5px}
+.page:last-child:before {content:"";position:absolute;width:25px;height:55px;background:#b87921;right:8%;top:-3px;clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)}
+textarea {display:block;border:0;resize:vertical;background:none;color:inherit;font:20px/1.55 Georgia,serif;width:100%;padding:0}
+.page textarea {margin-top:14px;height:165px;min-height:100px}
+.page textarea:hover {background:#f1f1e955}
+.anchor {margin:29px 0 23px;display:flex;align-items:center;gap:12px}
+input {padding:7px 11px;width:150px;border:1px solid #aab8ab;color:inherit;background:#fffef9;font:18px Georgia,serif;border-radius:5px}
+.anchor span {color:var(--muted);font-size:14px}
+.review {border-block:1px solid #aab7a9;padding:24px 0}
+section {min-width:0;padding-right:8%}
+section+section {border-left:1px solid var(--line);padding:0 0 0 8%}
+h2,.lesson {font:normal 25px Georgia,serif;letter-spacing:-.5px}
+.tag {background:#f8e3b8;color:#774c0f;border-radius:5px;padding:4px 9px}
+.tag.good {background:#dceadd;color:#25573d}
+.tag.issue {background:#f6dcd3;color:#863516}
+#diff {font:normal 34px/1.4 Georgia,serif;display:flex;gap:15px;flex-wrap:wrap;margin:18px 0}
+#diff>* {padding:0 9px;white-space:pre-wrap;overflow-wrap:anywhere}
+del {background:#f6dad3;color:#913327;text-decoration-thickness:2px}
+ins {background:#ffe29f;color:#724200;text-decoration:underline 2px;text-underline-offset:4px}
+#lesson {background:#fffef9;border:1px solid #bcc7bc;border-radius:5px;padding:10px 14px;margin:14px 0;height:74px;font-size:21px}
+.actions {gap:8px}
+#decision {font-size:14px;font-weight:600;color:#236349}
+footer {padding:22px 0 30px;font-size:14px;justify-content:space-between}
+@media(max-width:740px) {
+ nav {height:60px;gap:15px}
+ .brand {font-size:23px;gap:6px}
+ .brand svg {width:26px}
+ .intro {margin:16px 0 13px;gap:9px}
+ h1 {font-size:32px;margin-bottom:3px}
+ p {line-height:1.36}
+ button,select {padding:8px 12px}
+ .options {justify-content:space-between;width:100%}
+ .page {padding:13px 7% 8px}
+ .page label {font-size:19px;padding-bottom:7px}
+ .page label span {font-size:14px}
+ .page:last-child:before {width:14px;height:30px}
+ .page textarea {font-size:16px;line-height:1.42;height:121px;margin-top:9px}
+ .anchor {flex-wrap:wrap;margin:21px 0 12px;gap:6px 10px}
+ .anchor span {display:none}
+ .review {display:block;padding:13px 0}
+ section {padding:0}
+ section+section {margin-top:14px;padding:13px 0 0;border:0;border-top:1px solid var(--line)}
+ #diff {margin:9px 0;font-size:26px}
+ h2,.lesson {font-size:22px}
+ #lesson {margin:9px 0;height:54px;padding:7px 10px;font-size:19px}
+}
+@media(max-width:370px) {.page label span {display:none}.page textarea {height:150px}}
+</style>
+<header>
+ <nav><div class="brand">
+  <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true" fill="none" stroke="#ebcc86" stroke-width="2.4">
+   <path d="M2 18L18 2l16 16-16 16zM10 10l16 16M26 10L10 26M2 18h32M18 2v32"/>
+  </svg>Lattice</div>
+  <a href="https://github.com/agammann/lattice">GitHub</a><button id="reset">Reset</button>
+ </nav>
+</header>
+<main>
+ <div class="row intro">
+  <div><h1>Review a passage</h1><p>Edit either edition. The lesson keeps its wording until you change it.</p></div>
+  <div class="options"><label for="preset">Revision</label>
+   <select id="preset">
+    <option value="course">Sample course</option>
+    <option value="repeat">Repeated quote</option>
+    <option value="missing">Missing passage</option>
+    <option value="same">Same edition</option>
+    <option value="custom" disabled>Custom text</option>
+   </select>
+  </div>
+ </div>
+ <div class="book">
+  <div class="page"><label for="old">Original <span>v1</span></label>
+   <textarea id="old" autocomplete="off" spellcheck="false">Introduction: abc.
+First fact: red.
+Second fact: blue.
+Third fact: green.
+Conclusion: done.
+</textarea></div>
+  <div class="page"><label for="latest">Revised <span>v2</span></label>
+   <textarea id="latest" autocomplete="off" spellcheck="false">Introduction: abc.
+First fact: amber.
+Second fact: cyan.
+Third fact: lime.
+Conclusion: done.
+</textarea></div>
+ </div>
+ <div class="anchor"><label for="quote">Exact anchor</label><input id="quote" value="red" autocomplete="off" spellcheck="false"><span>Choose a passage that appears once in the original.</span></div>
+ <div class="review">
+  <section aria-live="polite" aria-atomic="true">
+   <div class="row"><h2>Passage diff</h2><span id="status" class="tag"></span></div>
+   <div id="diff"></div>
+   <p id="reason"></p>
+  </section>
+  <section>
+   <div class="row"><label class="lesson" for="lesson">First lesson</label><span id="decision" role="status"></span></div>
+   <textarea id="lesson" autocomplete="off" spellcheck="false">The example says red.</textarea>
+   <div class="actions">
+    <button id="apply">Apply change</button>
+    <button id="dismiss">Dismiss</button>
+    <button id="undo" hidden>Undo</button>
+   </div>
+  </section>
+ </div>
+</main>
+<footer>
+ <span>Local sample · Apply and Dismiss simulate a card edit and review. Nothing is saved.</span>
+ <div class="actions"><a href="https://github.com/agammann/lattice/tree/d19bb3d03b6b0fada98cdfbf3f3453634cad2438/examples">Course files</a>
+ <a href="https://github.com/agammann/lattice/blob/d19bb3d03b6b0fada98cdfbf3f3453634cad2438/lattice.py#L43-L96">Matching rules</a></div>
+</footer>
+<script>
+'use strict';
+// Port of unique_offset, displaced_context and classify in lattice.py.
+// Search again one position later to catch overlapping matches.
+function unique(text, part) {
+  const index = text.indexOf(part);
+  return !part || index < 0 || text.indexOf(part,index+1) >= 0 ? null : index;
+}
+
+function displaced(old, latest, nearby, boundary, left) {
+  const fragment = nearby.join('').split(/[.!?\r\n]/,1)[0];
+  for (const word of fragment.matchAll(/[\p{L}\p{N}_]+/gu)) {
+    let part = fragment.slice(0,word.index+word[0].length);
+    if (left) part = [...part].reverse().join('');
+    if (unique(old,part) === null) continue;
+    const at = unique(latest,part);
+    if (at !== null) return at !== (left ? boundary - part.length : boundary);
+  }
+  return false;
+}
+
+function classify(old, latest, quote) {
+  const start = unique(old,quote);
+  if (start === null) return ['Invalid anchor',null,'Enter a quote that occurs exactly once in the original.'];
+  const end = start + quote.length;
+  // Count Unicode code points in the 32-character context on either side.
+  const left = [...old.slice(0,start)].slice(-32).reverse();
+  const right = [...old.slice(end)].slice(0,32);
+  if (latest.includes(quote)) {
+    const at = unique(latest,quote);
+    if (at === null) return ['Unresolvable',null,'The revised text repeats this quote. Check both contexts.'];
+    if (old !== latest && (displaced(old,latest,left,at,true) ||
+        displaced(old,latest,right,at+quote.length,false))) {
+      return ['Unresolvable',null,'The same words now appear in a different context.'];
+    }
+    return ['Unchanged',quote,'The quote still matches. No review is needed.'];
+  }
+
+  function boundary(chars, before) {
+    let part = '';
+    for (const char of chars) {
+      part = before ? char + part : part + char;
+      const index = unique(latest,part);
+      if (index !== null) return before ? index + part.length : index;
+    }
+    return null;
+  }
+  const from = boundary(left,true);
+  const to = boundary(right,false);
+  if (from === null || to === null || from > to) {
+    return ['Unresolvable',null,'No reliable match between nearby text fragments. Review the source manually.'];
+  }
+  return ['Changed',latest.slice(from,to),'Nearby text suggests this replacement. Check the meaning before applying it.'];
+}
+
+const $ = id => document.getElementById(id);
+const first = $('old').value;
+const second = $('latest').value;
+let review = '';
+let prior;
+let replacement;
+function showDiff(tag,text) {
+  const part = document.createElement(tag);
+  if (tag === 'del') part.setAttribute('aria-label','Original passage');
+  if (tag === 'ins') part.setAttribute('aria-label','Latest candidate');
+  part.textContent = text;
+  $('diff').append(part);
+}
+function render() {
+  const quote = $('quote').value;
+  const lesson = $('lesson').value;
+  const [state,candidate,reason] = classify($('old').value,$('latest').value,quote);
+  const changed = state === 'Changed';
+  const at = unique(lesson,quote);
+  replacement = null;
+  $('status').textContent = state;
+  $('status').className = 'tag ' + (changed ? '' : state === 'Unchanged' ? 'good' : 'issue');
+  $('diff').replaceChildren();
+  if (quote) showDiff(changed ? 'del' : 'span',quote);
+  if (changed) showDiff('ins',candidate || '(empty)');
+  let note = reason;
+  if (changed && !review) {
+    if (!candidate.trim()) note = 'The candidate is empty. Edit the lesson manually if needed.';
+    else if (at === null) note = 'To apply, include the exact anchor once in the lesson or edit the lesson manually.';
+    else replacement = lesson.slice(0,at) + candidate + lesson.slice(at+quote.length);
+  }
+  if (review) note = review === 'Applied' ? 'You updated the lesson. Its source anchor still points to the original.' : 'You kept the current lesson wording for this revision.';
+  $('reason').textContent = note;
+  $('decision').textContent = review || (changed || state === 'Unresolvable' ? 'Awaiting review' : '');
+  $('apply').disabled = replacement === null;
+  $('dismiss').disabled = !!review || !(changed || state === 'Unresolvable');
+  $('undo').hidden = !review;
+}
+function reopen() {
+  review = '';
+  render();
+}
+for (const id of ['old','latest','quote','lesson']) {
+  $(id).oninput = () => {
+    if (id !== 'lesson') $('preset').value = 'custom';
+    reopen();
+  };
+}
+$('preset').onchange = () => {
+  // A scenario changes only the source and anchor. Preserve the lesson draft.
+  $('old').value = first;
+  $('quote').value = 'red';
+  $('latest').value = {
+    course:second, repeat:first.replace('blue','red'),
+    missing:'completely different', same:first
+  }[$('preset').value];
+  reopen();
+};
+$('reset').onclick = () => {
+  for (const field of document.querySelectorAll('textarea')) field.style.removeProperty('height');
+  $('lesson').value = $('lesson').defaultValue;
+  $('preset').value = 'course';
+  $('preset').onchange();
+};
+function decide(apply) {
+  prior = $('lesson').value;
+  if (apply) $('lesson').value = replacement;
+  review = apply ? 'Applied' : 'Dismissed';
+  render();
+  $('undo').focus({preventScroll:true});
+}
+$('apply').onclick = () => decide(true);
+$('dismiss').onclick = () => decide(false);
+$('undo').onclick = () => {
+  $('lesson').value = prior;
+  reopen();
+  ($('apply').disabled ? $('dismiss') : $('apply')).focus({preventScroll:true});
+};
+render();
+</script>
+</html>

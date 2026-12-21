@@ -56,4 +56,6 @@ For web change monitoring, see [changedetection.io](https://github.com/dgtlmoon/
 
 MIT. Original implementation uses the Python standard library.
 
+**[Review the red-to-amber change](https://project-demos.alx21.chatgpt.site/lattice/)** · [Demo source](https://github.com/agammann/lattice/blob/main/docs/try-it.html)
+
 
